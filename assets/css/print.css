@@ -1,0 +1,33 @@
+/* ============================================================
+   打印 / 导出 PDF 样式（window.print -> 存储为 PDF）
+   ============================================================ */
+@media print{
+  @page{ size:A4; margin:14mm 12mm; }
+  html,body{ background:#fff !important; height:auto; }
+  body::before{ display:none !important; }
+  #app,#viewLayer,#sheetLayer,#modalLayer,#toastLayer,#tabbar,#splash{ display:none !important; }
+  #printRoot{
+    display:block !important; position:static !important; visibility:visible !important;
+    background:#fff; color:#222;
+  }
+  #printRoot .p-cover{ text-align:center; padding:22mm 0 10mm; page-break-after:always; }
+  #printRoot .p-cover h1{ font-size:26pt; margin:0 0 8mm; letter-spacing:.1em; }
+  #printRoot .p-cover .sub{ font-size:11pt; color:#666; }
+  #printRoot .p-cover .meta{ margin-top:12mm; font-size:10pt; color:#888; line-height:1.9; }
+  #printRoot h2{ font-size:15pt; margin:8mm 0 3mm; padding-bottom:2mm; border-bottom:1px solid #ddd;
+    page-break-after:avoid; }
+  #printRoot h3{ font-size:12.5pt; margin:5mm 0 2mm; page-break-after:avoid; }
+  #printRoot p,#printRoot li{ font-size:10.5pt; line-height:1.8; }
+  #printRoot table{ width:100%; border-collapse:collapse; font-size:10pt; page-break-inside:avoid; }
+  #printRoot th,#printRoot td{ border:1px solid #ddd; padding:5px 7px; text-align:left; }
+  #printRoot th{ background:#f5f5f5; }
+  #printRoot img{ max-width:100%; page-break-inside:avoid; }
+  #printRoot .card,#printRoot .chart-box{ box-shadow:none !important; border:1px solid #e5e5e5 !important;
+    background:#fff !important; page-break-inside:avoid; }
+  #printRoot .p-sec{ page-break-inside:avoid; margin-bottom:6mm; }
+  #printRoot .p-refs{ font-size:8.5pt; color:#777; }
+  #printRoot .p-refs li{ line-height:1.6; }
+  #printRoot .p-foot{ margin-top:10mm; font-size:8.5pt; color:#999; text-align:center;
+    border-top:1px solid #eee; padding-top:3mm; }
+}
+#printRoot{ position:fixed; left:-9999px; top:0; width:794px; visibility:hidden; }

@@ -1,0 +1,8 @@
+# 项目数据（记忆 / 技能 / 本地配置，不纳入版本库）
+.workbuddy/
+
+# 系统 / 依赖
+node_modules/
+.DS_Store
+Thumbs.db
+*.log

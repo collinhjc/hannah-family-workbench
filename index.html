@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<title>家庭工作台</title>
+<meta name="description" content="家庭移动端工作台：女儿成长、母亲身心、家庭影集与财务">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="家庭工作台">
+<meta name="theme-color" content="#FDF3EC">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icons/icon-180.png">
+<link rel="icon" href="assets/icons/icon-192.png">
+<link rel="stylesheet" href="assets/css/base.css">
+<link rel="stylesheet" href="assets/css/themes.css">
+<link rel="stylesheet" href="assets/css/components.css">
+<link rel="stylesheet" href="assets/css/print.css" media="print">
+</head>
+<body data-theme="daughter">
+
+<div id="splash">
+  <div class="splash-mark"></div>
+  <p>家庭工作台</p>
+</div>
+
+<div id="app" hidden>
+  <header id="appbar">
+    <div class="ab-bg"></div>
+    <div class="ab-inner">
+      <h1 data-rn="tab.daughter">女儿</h1>
+      <p id="abSub">成长 · 陪伴 · 记录</p>
+    </div>
+    <button id="abAction" class="ab-action" hidden></button>
+  </header>
+
+  <main id="pages">
+    <section class="page is-active" data-page="daughter"></section>
+    <section class="page" data-page="mother"></section>
+    <section class="page" data-page="bingo"></section>
+  </main>
+
+  <nav id="tabbar">
+    <button class="tab is-active" data-tab="daughter">
+      <span class="tab-ico" data-ico="daughter"></span>
+      <span class="tab-txt" data-rn="tab.daughter">女儿</span>
+    </button>
+    <button class="tab" data-tab="mother">
+      <span class="tab-ico" data-ico="mother"></span>
+      <span class="tab-txt" data-rn="tab.mother">母亲</span>
+    </button>
+    <button class="tab" data-tab="bingo">
+      <span class="tab-ico" data-ico="bingo"></span>
+      <span class="tab-txt" data-rn="tab.bingo">HAPPY BINGO</span>
+    </button>
+  </nav>
+</div>
+
+<div id="viewLayer"></div>
+<div id="sheetLayer"></div>
+<div id="modalLayer"></div>
+<div id="toastLayer"></div>
+<div id="printRoot" aria-hidden="true"></div>
+<input type="file" id="filePicker" hidden>
+
+<script src="assets/js/data/growth-who.js"></script>
+<script src="assets/js/data/growth-cdc.js"></script>
+<script src="assets/js/core.js"></script>
+<script src="assets/js/knowledge.js"></script>
+<script src="assets/js/standards.js"></script>
+<script src="assets/js/charts.js"></script>
+<script src="assets/js/music.js"></script>
+<script src="assets/js/video.js"></script>
+<script src="assets/js/exporters.js"></script>
+<script src="assets/js/aihelper.js"></script>
+<!-- 主控 app.js 必须先于各模块加载：模块在解析期即调用 App.register() -->
+<script src="assets/js/app.js"></script>
+<script src="assets/js/modules/daughter-growth.js"></script>
+<script src="assets/js/modules/daughter-traces.js"></script>
+<script src="assets/js/modules/daughter-future.js"></script>
+<script src="assets/js/modules/mother-profile.js"></script>
+<script src="assets/js/modules/mother-health.js"></script>
+<script src="assets/js/modules/mother-joy.js"></script>
+<script src="assets/js/modules/mother-couple.js"></script>
+<script src="assets/js/modules/bingo-album.js"></script>
+<script src="assets/js/modules/bingo-essay.js"></script>
+<script src="assets/js/modules/bingo-finance.js"></script>
+</body>
+</html>

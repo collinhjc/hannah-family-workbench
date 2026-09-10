@@ -1,0 +1,17 @@
+{
+  "name": "家庭工作台",
+  "short_name": "家庭工作台",
+  "description": "女儿成长 · 母亲身心 · 家庭影集与财务，数据全部留在本机",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FDF3EC",
+  "theme_color": "#FDF3EC",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

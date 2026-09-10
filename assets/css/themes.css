@@ -1,0 +1,68 @@
+/* ============================================================
+   三栏目独立视觉体系（切换时通过 CSS 变量平滑过渡）
+   ============================================================ */
+
+/* ---------- 栏目一 · 女儿：可爱 / 阳光 / 活泼 ---------- */
+body[data-theme="daughter"]{
+  --bg:#FDF3EC;
+  --glow:radial-gradient(120% 70% at 10% -10%, #FFE3D0 0%, transparent 60%),
+         radial-gradient(100% 60% at 110% 10%, #FFE9F1 0%, transparent 55%),
+         radial-gradient(90% 60% at 50% 110%, #FFF6DC 0%, transparent 60%);
+  --fg:#4A342A; --fg-2:#6F584C; --fg-3:#A38C7E;
+  --accent:#FF7A85; --accent-2:#FFA94D; --accent-3:#FFD25E;
+  --grad-accent:linear-gradient(135deg,#FFB86B 0%,#FF7A85 55%,#FF6FA5 100%);
+  --glass:rgba(255,255,255,.62); --glass-strong:rgba(255,255,255,.82);
+  --card:rgba(255,255,255,.72); --card-2:rgba(255,255,255,.5);
+  --chip:rgba(255,255,255,.7); --hairline:rgba(74,52,42,.09);
+  --shadow-c:rgba(226,140,120,.24);
+  --ok:#5DBE8A; --warn:#F2A33C; --danger:#F2707A;
+  --c1:#FF7A85; --c2:#FFA94D; --c3:#FFD25E; --c4:#7FD1B9; --c5:#8FB8F0; --c6:#C79BF0;
+  --radius-card:26px;
+  --font-body:var(--font);
+  --title-weight:750;
+}
+
+/* ---------- 栏目二 · 母亲：高级 / 简约 / 治愈 / 静雅 ---------- */
+body[data-theme="mother"]{
+  --bg:#F3F1ED;
+  --glow:radial-gradient(120% 70% at 0% 0%, #E4EAEF 0%, transparent 58%),
+         radial-gradient(100% 60% at 100% 0%, #EDE7F1 0%, transparent 52%),
+         radial-gradient(90% 60% at 50% 110%, #E5EBE3 0%, transparent 58%);
+  --fg:#42464A; --fg-2:#6B7075; --fg-3:#9DA3A8;
+  --accent:#8FA3B8; --accent-2:#B6A7C8; --accent-3:#9FB5A3;
+  --grad-accent:linear-gradient(135deg,#B7C4D1 0%,#9FAFC2 50%,#C0B0CE 100%);
+  --glass:rgba(255,255,255,.55); --glass-strong:rgba(255,255,255,.8);
+  --card:rgba(255,255,255,.62); --card-2:rgba(255,255,255,.42);
+  --chip:rgba(255,255,255,.62); --hairline:rgba(66,70,74,.08);
+  --shadow-c:rgba(120,130,145,.18);
+  --ok:#8FB69E; --warn:#C9A96A; --danger:#C98C8C;
+  --c1:#9FAFC2; --c2:#B6A7C8; --c3:#9FB5A3; --c4:#D3B9A3; --c5:#A8BCC0; --c6:#C9AEB6;
+  --radius-card:20px;
+  --font-body:var(--font-elegant);
+  --title-weight:500;
+}
+body[data-theme="mother"] #appbar h1{ font-weight:500; letter-spacing:.04em; }
+body[data-theme="mother"] .page{ padding-left:18px; padding-right:18px; }
+body[data-theme="mother"] .card{ box-shadow:0 8px 30px rgba(120,130,145,.12); }
+body[data-theme="mother"] .tab-txt{ font-size:11px; letter-spacing:.06em; }
+
+/* ---------- 栏目三 · HAPPY BINGO：温馨 / 乐观 ---------- */
+body[data-theme="bingo"]{
+  --bg:#FDF7EC;
+  --glow:radial-gradient(120% 70% at 0% 0%, #F8E9CE 0%, transparent 58%),
+         radial-gradient(100% 60% at 100% 5%, #FBEEDC 0%, transparent 52%),
+         radial-gradient(90% 60% at 50% 110%, #F6E7D2 0%, transparent 58%);
+  --fg:#4A3626; --fg-2:#6E5843; --fg-3:#A08A70;
+  --accent:#D69B4E; --accent-2:#C4803F; --accent-3:#E7C083;
+  --grad-accent:linear-gradient(135deg,#F0C987 0%,#D69B4E 55%,#B9773A 100%);
+  --glass:rgba(255,252,245,.66); --glass-strong:rgba(255,252,245,.85);
+  --card:rgba(255,252,245,.76); --card-2:rgba(255,250,240,.55);
+  --chip:rgba(255,250,240,.72); --hairline:rgba(74,54,38,.09);
+  --shadow-c:rgba(190,150,95,.22);
+  --ok:#7FA86A; --warn:#D9A343; --danger:#C97F5A;
+  --c1:#D69B4E; --c2:#C4803F; --c3:#E7C083; --c4:#8FA96B; --c5:#B08A6A; --c6:#D9A0A0;
+  --radius-card:22px;
+  --font-body:var(--font);
+  --title-weight:700;
+}
+body[data-theme="bingo"] #appbar h1{ letter-spacing:.01em; }
