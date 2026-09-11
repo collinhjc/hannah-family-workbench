@@ -196,7 +196,7 @@
       // 每个二级视图底部：无法完美解答时，提供「细化指令并咨询 AI」入口
       try {
         if (window.AIHelper && window.AIHelper.footerFor) {
-          const foot = window.AIHelper.footerFor(opts.rn || '');
+          const foot = window.AIHelper.footerFor(opts.rn || '', opts.title || '');
           if (foot) bd.appendChild(foot);
         }
       } catch (e) { console.warn('AIHelper footer:', e); }

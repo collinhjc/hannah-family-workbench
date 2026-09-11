@@ -302,7 +302,7 @@
           (m.refs ? `<span class="src">来源：${m.refs.map((r) => esc(r.n)).join('；')}</span>` : '');
         if (m.fallback) {
           const b = el('button', { class: 'btn sm aihelp-inline' }, '🌐 进一步咨询 AI App（已整理好指令）');
-          b.onclick = () => AIHelper.open({ board: '女儿成长', boardKey: 'daughter', context: AIHelper.ctxDaughter(), question: m.text, title: '进一步咨询 AI 助手' });
+          b.onclick = () => AIHelper.open({ board: '女儿成长', boardKey: 'daughter', rn: 'd.future', module: '无限可能', context: AIHelper.ctxDaughter(), question: m.text, title: '进一步咨询 AI 助手' });
           d.appendChild(b);
         }
         box.appendChild(d); box.scrollTop = box.scrollHeight;
