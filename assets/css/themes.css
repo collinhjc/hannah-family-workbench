@@ -66,3 +66,146 @@ body[data-theme="bingo"]{
   --title-weight:700;
 }
 body[data-theme="bingo"] #appbar h1{ letter-spacing:.01em; }
+
+/* ============================================================
+   可选风格包（女宝 4 款 / 男宝 4 款）
+   与 data-theme 同为 (0,1,1) 优先级，因位于其后而覆盖配色；
+   刻意不覆盖 --radius-card / --font-body / --title-weight，
+   以保留各栏目原有的版式气质。
+   ============================================================ */
+
+/* ---------- 女宝 · 蜜桃初恋 ---------- */
+body[data-style="peach"]{
+  --bg:#FDF1F3;
+  --glow:radial-gradient(120% 70% at 10% -10%, #FFE0E6 0%, transparent 60%),
+         radial-gradient(100% 60% at 110% 10%, #FFEAD2 0%, transparent 55%),
+         radial-gradient(90% 60% at 50% 110%, #FFF0F6 0%, transparent 60%);
+  --fg:#4A2E33; --fg-2:#6F4C52; --fg-3:#A38087;
+  --accent:#F2789B; --accent-2:#FFA8A8; --accent-3:#FFC9B3;
+  --grad-accent:linear-gradient(135deg,#FFB3C6 0%,#F2789B 55%,#E86A8E 100%);
+  --glass:rgba(255,255,255,.66); --glass-strong:rgba(255,255,255,.86);
+  --card:rgba(255,255,255,.74); --card-2:rgba(255,255,255,.52);
+  --chip:rgba(255,255,255,.72); --hairline:rgba(74,46,51,.09);
+  --shadow-c:rgba(226,120,150,.24);
+  --ok:#6FBF97; --warn:#EFAA4E; --danger:#EC7B8C;
+  --c1:#F2789B; --c2:#FFA8A8; --c3:#FFC9B3; --c4:#9FD3C0; --c5:#A9BEF0; --c6:#D3A6E8;
+}
+
+/* ---------- 女宝 · 奶油杏 ---------- */
+body[data-style="cream"]{
+  --bg:#FDF6EE;
+  --glow:radial-gradient(120% 70% at 10% -10%, #FFF1DC 0%, transparent 60%),
+         radial-gradient(100% 60% at 110% 10%, #FFE9E0 0%, transparent 55%),
+         radial-gradient(90% 60% at 50% 110%, #FDF0E2 0%, transparent 60%);
+  --fg:#4A3A2E; --fg-2:#6F5A48; --fg-3:#A38B78;
+  --accent:#E3A063; --accent-2:#F2C48C; --accent-3:#FADFB6;
+  --grad-accent:linear-gradient(135deg,#F7D9A8 0%,#E3A063 55%,#D98A4F 100%);
+  --glass:rgba(255,255,255,.68); --glass-strong:rgba(255,255,255,.88);
+  --card:rgba(255,255,255,.76); --card-2:rgba(255,255,255,.54);
+  --chip:rgba(255,252,246,.74); --hairline:rgba(74,58,46,.09);
+  --shadow-c:rgba(200,150,95,.24);
+  --ok:#7DBE93; --warn:#E9AE52; --danger:#E08A72;
+  --c1:#E3A063; --c2:#F2C48C; --c3:#FADFB6; --c4:#9FC4A8; --c5:#E7A9A0; --c6:#D9B48C;
+}
+
+/* ---------- 女宝 · 薰衣草梦 ---------- */
+body[data-style="lavender"]{
+  --bg:#F6F2FB;
+  --glow:radial-gradient(120% 70% at 10% -10%, #EAE0F7 0%, transparent 60%),
+         radial-gradient(100% 60% at 110% 10%, #F3E6F8 0%, transparent 55%),
+         radial-gradient(90% 60% at 50% 110%, #EFE7FA 0%, transparent 60%);
+  --fg:#40344C; --fg-2:#635470; --fg-3:#94849F;
+  --accent:#9B7FD4; --accent-2:#C3A6E8; --accent-3:#DCC9F2;
+  --grad-accent:linear-gradient(135deg,#C9B0EE 0%,#9B7FD4 55%,#8A6BC9 100%);
+  --glass:rgba(255,255,255,.64); --glass-strong:rgba(255,255,255,.85);
+  --card:rgba(255,255,255,.72); --card-2:rgba(255,255,255,.5);
+  --chip:rgba(255,255,255,.7); --hairline:rgba(64,52,76,.09);
+  --shadow-c:rgba(150,120,200,.22);
+  --ok:#7FBF9E; --warn:#D9A85E; --danger:#D98BA0;
+  --c1:#9B7FD4; --c2:#C3A6E8; --c3:#DCC9F2; --c4:#8FC7C0; --c5:#A9B8EE; --c6:#E0A9CF;
+}
+
+/* ---------- 女宝 · 薄荷奶绿 ---------- */
+body[data-style="mint"]{
+  --bg:#F0F8F4;
+  --glow:radial-gradient(120% 70% at 10% -10%, #DDF3E8 0%, transparent 60%),
+         radial-gradient(100% 60% at 110% 10%, #E4F2EC 0%, transparent 55%),
+         radial-gradient(90% 60% at 50% 110%, #E8F5EE 0%, transparent 60%);
+  --fg:#2F4740; --fg-2:#546B62; --fg-3:#87A097;
+  --accent:#6FBFA0; --accent-2:#9BD9C2; --accent-3:#C4EBDA;
+  --grad-accent:linear-gradient(135deg,#A8E0C8 0%,#6FBFA0 55%,#4FA88C 100%);
+  --glass:rgba(255,255,255,.66); --glass-strong:rgba(255,255,255,.86);
+  --card:rgba(255,255,255,.74); --card-2:rgba(255,255,255,.52);
+  --chip:rgba(255,255,255,.72); --hairline:rgba(47,71,64,.09);
+  --shadow-c:rgba(110,180,155,.22);
+  --ok:#5FB58C; --warn:#DFAE5C; --danger:#DE8C86;
+  --c1:#6FBFA0; --c2:#9BD9C2; --c3:#C4EBDA; --c4:#8FC2E8; --c5:#E8B7A0; --c6:#B9D48C;
+}
+
+/* ---------- 男宝 · 晴空蓝 ---------- */
+body[data-style="sky"]{
+  --bg:#F0F5FB;
+  --glow:radial-gradient(120% 70% at 10% -10%, #DCEBF9 0%, transparent 60%),
+         radial-gradient(100% 60% at 110% 10%, #E6F1FB 0%, transparent 55%),
+         radial-gradient(90% 60% at 50% 110%, #E2EEF9 0%, transparent 60%);
+  --fg:#2E3E4E; --fg-2:#546673; --fg-3:#8697A4;
+  --accent:#5B9BD5; --accent-2:#8FC1E8; --accent-3:#B8DDF2;
+  --grad-accent:linear-gradient(135deg,#9CC9EC 0%,#5B9BD5 55%,#4484C4 100%);
+  --glass:rgba(255,255,255,.66); --glass-strong:rgba(255,255,255,.86);
+  --card:rgba(255,255,255,.74); --card-2:rgba(255,255,255,.52);
+  --chip:rgba(255,255,255,.72); --hairline:rgba(46,62,78,.09);
+  --shadow-c:rgba(90,150,200,.22);
+  --ok:#63B48C; --warn:#DFA94F; --danger:#DE8091;
+  --c1:#5B9BD5; --c2:#8FC1E8; --c3:#B8DDF2; --c4:#7FC4B0; --c5:#A8B8E0; --c6:#E0B08C;
+}
+
+/* ---------- 男宝 · 抹茶绿 ---------- */
+body[data-style="matcha"]{
+  --bg:#F4F7EE;
+  --glow:radial-gradient(120% 70% at 10% -10%, #E6EFD9 0%, transparent 60%),
+         radial-gradient(100% 60% at 110% 10%, #EDF3E2 0%, transparent 55%),
+         radial-gradient(90% 60% at 50% 110%, #EAF1DF 0%, transparent 60%);
+  --fg:#39452E; --fg-2:#5C6650; --fg-3:#8E9782;
+  --accent:#7FA655; --accent-2:#A8C47F; --accent-3:#CBE0A8;
+  --grad-accent:linear-gradient(135deg,#B5CE8C 0%,#7FA655 55%,#6A9146 100%);
+  --glass:rgba(255,255,255,.66); --glass-strong:rgba(255,255,255,.86);
+  --card:rgba(255,255,255,.74); --card-2:rgba(255,255,255,.52);
+  --chip:rgba(255,255,255,.72); --hairline:rgba(57,69,46,.09);
+  --shadow-c:rgba(130,170,100,.22);
+  --ok:#6FA85C; --warn:#D3A64E; --danger:#DB8A72;
+  --c1:#7FA655; --c2:#A8C47F; --c3:#CBE0A8; --c4:#8FBFA8; --c5:#C4A87F; --c6:#A0B8D4;
+}
+
+/* ---------- 男宝 · 日落橙 ---------- */
+body[data-style="sunset"]{
+  --bg:#FDF4EC;
+  --glow:radial-gradient(120% 70% at 10% -10%, #FFE8D2 0%, transparent 60%),
+         radial-gradient(100% 60% at 110% 10%, #FFEEDC 0%, transparent 55%),
+         radial-gradient(90% 60% at 50% 110%, #FDEBD9 0%, transparent 60%);
+  --fg:#4A3527; --fg-2:#6E5843; --fg-3:#A08A70;
+  --accent:#E08A45; --accent-2:#F2AE6E; --accent-3:#FBD3A4;
+  --grad-accent:linear-gradient(135deg,#F7C08A 0%,#E08A45 55%,#C9702F 100%);
+  --glass:rgba(255,255,255,.66); --glass-strong:rgba(255,255,255,.86);
+  --card:rgba(255,255,255,.74); --card-2:rgba(255,255,255,.52);
+  --chip:rgba(255,252,246,.72); --hairline:rgba(74,53,39,.09);
+  --shadow-c:rgba(215,140,80,.24);
+  --ok:#7FA86A; --warn:#D9A343; --danger:#D97F5A;
+  --c1:#E08A45; --c2:#F2AE6E; --c3:#FBD3A4; --c4:#8FB96A; --c5:#D98F7A; --c6:#C9A25E;
+}
+
+/* ---------- 男宝 · 星夜蓝 ---------- */
+body[data-style="navy"]{
+  --bg:#EEF1F7;
+  --glow:radial-gradient(120% 70% at 10% -10%, #DDE4F2 0%, transparent 60%),
+         radial-gradient(100% 60% at 110% 10%, #E4EAF6 0%, transparent 55%),
+         radial-gradient(90% 60% at 50% 110%, #E2E8F4 0%, transparent 60%);
+  --fg:#2B3345; --fg-2:#525C72; --fg-3:#838DA3;
+  --accent:#4A6FA5; --accent-2:#7B93BE; --accent-3:#A9BBD8;
+  --grad-accent:linear-gradient(135deg,#7F97C4 0%,#4A6FA5 55%,#3B5B8C 100%);
+  --glass:rgba(255,255,255,.66); --glass-strong:rgba(255,255,255,.86);
+  --card:rgba(255,255,255,.74); --card-2:rgba(255,255,255,.52);
+  --chip:rgba(255,255,255,.72); --hairline:rgba(43,51,69,.09);
+  --shadow-c:rgba(80,110,160,.22);
+  --ok:#5FA88C; --warn:#CF9F4E; --danger:#D2808E;
+  --c1:#4A6FA5; --c2:#7B93BE; --c3:#A9BBD8; --c4:#6FA595; --c5:#9B8FB8; --c6:#B08A6E;
+}

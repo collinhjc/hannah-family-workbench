@@ -1,6 +1,6 @@
 /* 家庭工作台 · Service Worker
    离线可用：预缓存应用外壳，数据本身存于 LocalStorage / IndexedDB */
-const V = 'fw-v1';
+const V = 'fw-v2';
 const SHELL = [
   './',
   './index.html',
@@ -22,6 +22,7 @@ const SHELL = [
   './assets/js/modules/daughter-growth.js',
   './assets/js/modules/daughter-traces.js',
   './assets/js/modules/daughter-future.js',
+  './assets/js/modules/theme.js',
   './assets/js/modules/mother-profile.js',
   './assets/js/modules/mother-health.js',
   './assets/js/modules/mother-joy.js',

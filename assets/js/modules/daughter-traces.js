@@ -63,7 +63,8 @@
   /* ---------- 导入 ---------- */
   async function importPhotos(onProgress, onDone) {
     const files = await Files.pick(true, 'image/*');
-    if (!files.length) { onDone && onDone(0); return; }
+    if (!files.length) { onDone && onDone(0, []); return; }
+    const ids = [];
     let n = 0;
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
@@ -77,14 +78,65 @@
         await Photos.put({
           id, name: f.name || ('photo_' + id), date: D.fmt(date, 'time'),
           day: D.fmt(date), thumb, big,
-          topic: guess || '', people: '', timeKey: timeKey(D.fmt(date)),
+          topic: guess || '', tags: guess ? [guess] : [], people: '',
+          timeKey: timeKey(D.fmt(date)),
           w: img.width, h: img.height
         });
+        ids.push(id);
         n++;
       } catch (e) { console.warn(e); }
       onProgress && onProgress((i + 1) / files.length);
     }
-    onDone && onDone(n);
+    onDone && onDone(n, ids);
+  }
+
+  /* ---------- 上传后批量分类标签 ---------- */
+  async function pickBatchTags(ids, onDone) {
+    const done = () => { onDone && onDone(); };
+    if (!ids || !ids.length) { done(); return; }
+    const body = el('div', { class: 'stack' });
+    body.innerHTML = `
+      <p class="small muted" style="margin:0 0 2px;line-height:1.75">
+        给刚导入的 <b>${ids.length}</b> 张照片批量加分类标签。可多选，<b>第一个</b>作为主分类；
+        之后可在「按内容 / 按人物」相册查看，也可打开单张照片随时修改。</p>
+      <div class="field"><label>内容标签（可多选）</label>
+        <div class="chips" id="btp">${TOPICS.map((t) => `<button class="chip mini" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+      </div>
+      <div class="field"><label>参与人员（单选，可跳过）</label>
+        <div class="chips" id="bpp">${PEOPLE.map((t) => `<button class="chip mini" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+      </div>
+      <div class="btn-row"><button class="btn ghost" id="skip">暂不分类</button>
+      <button class="btn primary" id="ok">保存标签</button></div>`;
+    const s = Sheet.open({ title: '照片分类标签', body });
+    const topics = [];
+    let people = '';
+    body.querySelectorAll('#btp .chip').forEach((b) => b.onclick = () => {
+      const t = b.dataset.t, i = topics.indexOf(t);
+      if (i >= 0) { topics.splice(i, 1); b.classList.remove('on'); }
+      else { topics.push(t); b.classList.add('on'); }
+      Haptics.tap();
+    });
+    body.querySelectorAll('#bpp .chip').forEach((b) => b.onclick = () => {
+      body.querySelectorAll('#bpp .chip').forEach((x) => x.classList.remove('on'));
+      b.classList.add('on'); people = b.dataset.t; Haptics.tap();
+    });
+    body.querySelector('#skip').onclick = () => { s.close(); done(); };
+    body.querySelector('#ok').onclick = async () => {
+      s.close();
+      if (!topics.length && !people) { done(); return; }
+      let k = 0;
+      for (let i = 0; i < ids.length; i++) {
+        try {
+          const p = await Photos.get(ids[i]);
+          if (!p) continue;
+          if (topics.length) { p.tags = topics.slice(); p.topic = topics[0]; }
+          if (people) p.people = people;
+          await Photos.put(p); k++;
+        } catch (e) { }
+      }
+      toast(k ? '已为 ' + k + ' 张照片加上标签' : '标签未更新');
+      Haptics.ok(); done();
+    };
   }
 
   /* ---------- 相册聚合 ---------- */
@@ -102,7 +154,13 @@
   }
   async function buildTopicAlbums(photos) {
     const map = {};
-    photos.forEach((p) => { const k = p.topic || '未分类'; (map[k] = map[k] || []).push(p); });
+    photos.forEach((p) => {
+      const ks = (p.tags && p.tags.length) ? p.tags : [p.topic || '未分类'];
+      ks.forEach((k0) => {
+        const k = k0 || '未分类';
+        (map[k] = map[k] || []).push(p);
+      });
+    });
     return Object.keys(map).map((k) => ({
       id: 'topic:' + k, name: k, kind: 'topic',
       desc: `${map[k].length} 张`, photos: map[k].sort((a, b) => (a.day < b.day ? -1 : 1))
@@ -145,7 +203,7 @@
       if (await Modal.confirm('删除这张照片？', '确认', '删除')) { await Photos.del(p.id); s.close(); onChange && onChange(); }
     };
     body.querySelector('#ok').onclick = async () => {
-      p.topic = topic; p.people = people;
+      p.topic = topic; p.tags = topic ? [topic] : []; p.people = people;
       await Photos.put(p); s.close(); onChange && onChange();
     };
   }
@@ -337,7 +395,7 @@
     const top = el('div', { class: 'card' });
     top.innerHTML = `<b style="font-size:15px">读取手机相册</b>
       <p class="tiny muted" style="margin:6px 0 12px;line-height:1.7">
-        导入后按 <b>拍摄时间</b> 自动归档（需宝宝出生日期），并可标注 <b>内容主题</b> 与 <b>参与人员</b>。
+        导入后按 <b>拍摄时间</b> 自动归档（需宝宝出生日期），并可立即批量标注 <b>内容分类标签</b> 与 <b>参与人员</b>。
         所有照片仅存于本机，不会上传。</p>
       <div class="btn-row"><button class="btn primary" id="imp">导入照片</button>
       <button class="btn ghost" id="clr">清空</button></div>
@@ -347,7 +405,12 @@
       const prog = top.querySelector('#prog');
       prog.innerHTML = `<div class="loading"><span class="spin"></span>正在读取…</div><div class="bar"><i id="pb"></i></div>`;
       importPhotos((p) => { const b = prog.querySelector('#pb'); if (b) b.style.width = (p * 100) + '%'; },
-        async (n) => { toast(n ? '已导入 ' + n + ' 张照片' : '未选择照片'); reload(); });
+        async (n, ids) => {
+          prog.innerHTML = '';
+          if (!n) { toast('未选择照片'); return; }
+          toast('已导入 ' + n + ' 张照片');
+          if (ids && ids.length) pickBatchTags(ids, reload); else reload();
+        });
     };
     top.querySelector('#clr').onclick = async () => {
       if (await Modal.confirm('清空所有已导入的照片？（不会删除手机相册原图）', '确认清空', '清空')) {
@@ -394,5 +457,5 @@
     open: home
   });
 
-  window.Traces = { Photos, TOPICS, PEOPLE };
+  window.Traces = { Photos, TOPICS, PEOPLE, pickBatchTags };
 })();

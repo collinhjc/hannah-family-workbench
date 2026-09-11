@@ -26,6 +26,7 @@
   }
   async function importBingo(onProg) {
     const files = await Files.pick(true, 'image/*');
+    const ids = [];
     let n = 0;
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
@@ -35,13 +36,14 @@
         await DB.put('photos', {
           id, name: f.name, date: D.fmt(date, 'time'), day: D.fmt(date),
           thumb: await Files.thumb(f, 420), big: await Files.thumb(f, 1024),
-          topic: '', people: '', src: 'bingo'
+          topic: '', tags: [], people: '', src: 'bingo'
         });
+        ids.push(id);
         n++;
       } catch (e) { }
       onProg && onProg((i + 1) / files.length);
     }
-    return n;
+    return { n, ids };
   }
 
   /* ---------- 创建影集 ---------- */
@@ -112,9 +114,13 @@
     drawPhotos();
     body.querySelector('#imp').onclick = async () => {
       prog.innerHTML = `<div class="bar"><i id="pb"></i></div>`;
-      const n = await importBingo((p) => { const b = prog.querySelector('#pb'); if (b) b.style.width = (p * 100) + '%'; });
+      const r = await importBingo((p) => { const b = prog.querySelector('#pb'); if (b) b.style.width = (p * 100) + '%'; });
       prog.innerHTML = '';
-      toast('导入 ' + n + ' 张'); drawPhotos();
+      toast('导入 ' + r.n + ' 张');
+      const done = () => drawPhotos();
+      if (r.ids && r.ids.length && window.Traces && window.Traces.pickBatchTags) {
+        window.Traces.pickBatchTags(r.ids, done);
+      } else done();
     };
     body.querySelector('#selAll').onclick = async () => {
       const ps = await bingoPhotos();

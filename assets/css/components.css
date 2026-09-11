@@ -339,3 +339,8 @@ body[data-theme="daughter"] .card::after{ /* 活泼高光 */
   background:color-mix(in srgb, var(--accent) 12%, transparent); color:var(--accent);
   border:1px solid color-mix(in srgb, var(--accent) 30%, transparent); border-radius:10px; }
 .aihelp-inline:active{ transform:scale(.98); }
+
+/* ---------- 主题风格：色卡预览 ---------- */
+.theme-sw{ display:flex; width:52px; height:52px; border-radius:14px; overflow:hidden;
+  flex:none; border:1px solid var(--hairline); box-shadow:0 4px 12px var(--shadow-c); }
+.theme-sw i{ flex:1; display:block; height:100%; }
