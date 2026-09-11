@@ -1,6 +1,6 @@
 /* 家庭工作台 · Service Worker
    离线可用：预缓存应用外壳，数据本身存于 LocalStorage / IndexedDB */
-const V = 'fw-v3';
+const V = 'fw-v4';
 const SHELL = [
   './',
   './index.html',

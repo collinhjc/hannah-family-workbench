@@ -176,6 +176,121 @@ window.KB = (function () {
     baduanjin_v: 'https://search.bilibili.com/all?keyword=%E5%85%AB%E6%AE%B5%E9%94%A6%E5%AE%98%E6%96%B9%E6%95%99%E5%AD%A6'
   };
 
+  /* ---------------- 运动打卡项目库（含多站点视频入口） ----------------
+     说明：外部视频站点（B 站 / YouTube）在 PWA 内无法稳定内嵌播放，
+     故采用「多站点直达链接」方式，点击即在浏览器/对应 App 打开，
+     既覆盖中文教学也覆盖英文教学与官方权威说明。                     */
+  const bili = (k) => 'https://search.bilibili.com/all?keyword=' + encodeURIComponent(k);
+  const yt = (k) => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(k);
+
+  const EXERCISES = [
+    {
+      id: 'baduanjin', n: '八段锦', cat: '中医导引', color: '#C9A227',
+      tag: '低强度 · 全身调理',
+      fit: '产后普遍适用；气虚、阳虚体质尤其推荐',
+      tip: '全套 8 式约 15 分钟，每式 6-8 遍，动作配合呼吸、松静自然。初学可先练第一式（两手托天理三焦）与第三式（调理脾胃须单举）。',
+      v: [{ s: '哔哩哔哩 · 中文完整教学', u: bili('八段锦 完整教学 口令版') }, { s: 'YouTube · Baduanjin', u: yt('baduanjin qigong full routine') }, { s: '国家体育总局 · 健身气功', u: 'https://www.sport.gov.cn/' }]
+    },
+    {
+      id: 'kegel', n: '凯格尔训练（盆底肌）', cat: '盆底康复', color: '#7FB5C9',
+      tag: '随时可做 · 产后首选',
+      fit: '所有产后妈妈；有漏尿或盆底自评偏低者必做',
+      tip: '每日 3 组 × 10 次：收缩盆底 5 秒、放松 5 秒。不要憋气，不要用腹肌、臀部代偿。中断尿流仅用于初次定位肌肉，不作日常训练。',
+      v: [{ s: '哔哩哔哩 · 产后盆底修复', u: bili('凯格尔运动 产后 盆底肌修复 教程') }, { s: 'YouTube · Kegel', u: yt('postpartum kegel exercises how to do') }, { s: 'Mayo Clinic · 官方说明', u: 'https://www.mayoclinic.org/healthy-lifestyle/womens-health/in-depth/kegel-exercises/art-20045283' }]
+    },
+    {
+      id: 'yoga', n: '产后瑜伽', cat: '柔韧与力量', color: '#9FD3B0',
+      tag: '中低强度 · 身心同调',
+      fit: '产后 6 周后（顺产恢复良好）/ 剖宫产 8-10 周后',
+      tip: '从猫牛式、婴儿式、桥式等温和体式开始，配合腹式呼吸；避免深度扭转、强烈后弯与长时间屏气。',
+      v: [{ s: '哔哩哔哩 · 产后修复瑜伽', u: bili('产后修复瑜伽 入门') }, { s: 'YouTube · Postpartum Yoga', u: yt('postpartum yoga for beginners') }]
+    },
+    {
+      id: 'pilates', n: '普拉提', cat: '核心稳定', color: '#8E7CC3',
+      tag: '中强度 · 深层核心',
+      fit: '腹直肌分离 < 2 指且盆底功能恢复后',
+      tip: '强调横向呼吸与深层核心，避免卷腹类屈曲动作；若分离未恢复，先做腹横肌训练再进阶。',
+      v: [{ s: '哔哩哔哩 · 普拉提入门', u: bili('普拉提 入门 核心训练') }, { s: 'YouTube · Pilates Core', u: yt('postpartum pilates core safe') }]
+    },
+    {
+      id: 'core', n: '腹横肌 / 核心重建', cat: '核心重建', color: '#D98C6A',
+      tag: '低强度 · 分离修复',
+      fit: '腹直肌分离者的首选核心训练',
+      tip: '仰卧屈膝，吸气腹部 360° 扩张，呼气轻收盆底与下腹（Drawing-in），10 分钟/日。严禁卷腹、仰卧起坐、平板支撑、双足同时抬起。',
+      v: [{ s: '哔哩哔哩 · 腹直肌分离修复', u: bili('腹直肌分离 修复 训练') }, { s: 'YouTube · Diastasis Recti', u: yt('diastasis recti safe core exercises') }]
+    },
+    {
+      id: 'bridge', n: '臀桥 / 桥式', cat: '核心重建', color: '#C77D6A',
+      tag: '低强度 · 臀与后链',
+      fit: '普遍适用；腰背酸痛者友好',
+      tip: '仰卧屈膝，呼气时臀部抬起至肩-髋-膝成一线，停 2 秒缓慢落下，12-15 次 × 2 组。',
+      v: [{ s: '哔哩哔哩 · 臀桥标准做法', u: bili('臀桥 标准动作 要领') }, { s: 'YouTube · Glute Bridge', u: yt('glute bridge proper form') }]
+    },
+    {
+      id: 'catcow', n: '猫牛式', cat: '柔韧放松', color: '#8FB98A',
+      tag: '极低强度 · 舒缓下背',
+      fit: '普遍适用，久抱娃后放松首选',
+      tip: '四点跪位，吸气塌腰抬头（牛式），呼气拱背低头（猫式），配合呼吸缓慢流动 8-10 轮。',
+      v: [{ s: '哔哩哔哩 · 猫牛式', u: bili('猫牛式 瑜伽 要领') }, { s: 'YouTube · Cat Cow', u: yt('cat cow stretch') }]
+    },
+    {
+      id: 'wallsit', n: '靠墙静蹲', cat: '力量', color: '#6A9BC3',
+      tag: '低冲击 · 下肢力量',
+      fit: '膝关节友好，适合不宜跑跳者',
+      tip: '背靠墙，屈膝约 45-60°，保持 20-40 秒 × 3 组；膝盖不超过脚尖，感受大腿前侧发力。',
+      v: [{ s: '哔哩哔哩 · 靠墙静蹲', u: bili('靠墙静蹲 正确姿势') }, { s: 'YouTube · Wall Sit', u: yt('wall sit exercise form') }]
+    },
+    {
+      id: 'walk', n: '快走', cat: '有氧', color: '#5BB98C',
+      tag: '低冲击 · 最易坚持',
+      fit: '产后最早可开始的有氧运动',
+      tip: '每周 3-5 次、每次 15-30 分钟，以"能说话不能唱歌"的强度为准；可推婴儿车完成。',
+      v: [{ s: '哔哩哔哩 · 快走要点', u: bili('快走 正确姿势 减肥') }, { s: 'YouTube · Brisk Walking', u: yt('brisk walking for beginners') }]
+    },
+    {
+      id: 'running', n: '跑步 / 慢跑', cat: '有氧', color: '#E0913B',
+      tag: '中高强度 · 先评估盆底',
+      fit: '盆底功能良好、无漏尿且核心恢复后',
+      tip: '高冲击运动：若仍有漏尿或盆底不适，先完成盆底康复再开始。起始采用走跑交替（跑 1 分钟走 2 分钟）。',
+      v: [{ s: '哔哩哔哩 · 产后跑步恢复', u: bili('产后 跑步 恢复 盆底') }, { s: 'YouTube · Return to Running', u: yt('return to running postpartum pelvic floor') }]
+    },
+    {
+      id: 'cardio', n: '有氧操 / 居家有氧', cat: '有氧', color: '#E86A92',
+      tag: '中强度 · 情绪加分',
+      fit: '精力尚可时的趣味有氧',
+      tip: '每次 15-25 分钟，注意避免跳跃类动作（跳箱、开合跳）直到盆底完全恢复。',
+      v: [{ s: '哔哩哔哩 · 低冲击有氧操', u: bili('低冲击有氧操 居家 无跳跃') }, { s: 'YouTube · Low Impact Cardio', u: yt('low impact cardio workout no jumping') }]
+    },
+    {
+      id: 'swim', n: '游泳', cat: '有氧', color: '#4FA3C7',
+      tag: '零冲击 · 全身',
+      fit: '恶露干净、伤口愈合后',
+      tip: '低冲击全身运动，对关节友好；注意水质与保暖，出水后及时补温水与能量。',
+      v: [{ s: '哔哩哔哩 · 游泳入门', u: bili('游泳 入门 自由泳 蛙泳') }, { s: 'YouTube · Swimming Basics', u: yt('swimming for beginners') }]
+    },
+    {
+      id: 'bike', n: '骑行', cat: '有氧', color: '#79A87C',
+      tag: '低冲击 · 户外可选',
+      fit: '会阴/伤口恢复后',
+      tip: '调整座垫高度避免腰膝劳损；户外注意安全与防晒，室内动感单车注意循序渐进。',
+      v: [{ s: '哔哩哔哩 · 骑行入门', u: bili('骑行 入门 姿势') }, { s: 'YouTube · Cycling Basics', u: yt('cycling for beginners') }]
+    },
+    {
+      id: 'stretch', n: '拉伸放松', cat: '恢复', color: '#A8C2D1',
+      tag: '极低强度 · 每日可做',
+      fit: '普遍适用；抱娃久坐后的即时缓解',
+      tip: '针对胸肩（开胸）、髋屈肌、下背与小腿，每个部位静态保持 20-30 秒，不弹震、不疼痛。',
+      v: [{ s: '哔哩哔哩 · 全身拉伸', u: bili('全身拉伸 放松 10分钟') }, { s: 'YouTube · Full Body Stretch', u: yt('full body stretch routine') }]
+    },
+    {
+      id: 'mindful', n: '正念呼吸 / 冥想', cat: '神经恢复', color: '#B69BD6',
+      tag: '静息 · 降低压力',
+      fit: '睡眠不足、焦虑或情绪波动明显时',
+      tip: '每日 10 分钟：4-7-8 呼吸（吸 4 秒、屏 7 秒、呼 8 秒）或身体扫描。对自主神经恢复与睡眠有直接帮助。',
+      v: [{ s: '哔哩哔哩 · 正念冥想引导', u: bili('正念冥想 引导 10分钟') }, { s: 'YouTube · Mindfulness', u: yt('guided mindfulness meditation 10 minutes') }]
+    }
+  ];
+
   /* ---------------- 心理学理论（母亲模块用） ---------------- */
   const THEORY = {
     attachment: { n: '依恋理论（Bowlby / Ainsworth）', r: REF.attachment, d: '早期照护者的敏感回应形成内部工作模型，安全依恋是探索世界与情绪调节的底座。对母亲：先稳定自身被支持感，才能稳定回应婴儿。' },
@@ -528,6 +643,6 @@ window.KB = (function () {
 
   return {
     REF, refList, VACCINES, MILESTONES, SLEEP_NEED, STAGE_GUIDE, Z_BANDS, TCM,
-    YOGA, BADUANJIN, VIDEO, THEORY, PHILO, TALENT, STAGE_PLAN, PROSE, COUPLE, MOTHER_QUIZ
+    YOGA, BADUANJIN, VIDEO, EXERCISES, THEORY, PHILO, TALENT, STAGE_PLAN, PROSE, COUPLE, MOTHER_QUIZ
   };
 })();
