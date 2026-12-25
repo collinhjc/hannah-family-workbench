@@ -89,29 +89,65 @@
       return { box, body: bd, close };
     }
   };
-  function download(text, name, mime) {
+  const isStandalone = () => !!(navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
+  /* 导出三通道：iOS 主屏 PWA 的 <a download> 不可靠，优先「分享到文件」，再下载、再复制兜底 */
+  async function deliver(text, name, mime) {
     const blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = el('a', { href: url, download: name });
-    document.body.appendChild(a); a.click();
-    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 4000);
+    const doShare = async () => {
+      try {
+        if (navigator.share && navigator.canShare) {
+          const f = new File([blob], name, { type: blob.type });
+          if (navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); return 'share'; }
+        }
+      } catch (e) { if (e && e.name === 'AbortError') return 'cancel'; }
+      return '';
+    };
+    const doDownload = () => {
+      try {
+        const url = URL.createObjectURL(blob);
+        const a = el('a', { href: url, download: name });
+        document.body.appendChild(a); a.click();
+        setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) { } if (a.remove) a.remove(); }, 4000);
+        return 'download';
+      } catch (e) { return ''; }
+    };
+    let r = '';
+    if (isStandalone()) { r = await doShare(); if (!r) r = doDownload(); }
+    else { r = doDownload(); if (!r) r = await doShare(); }
+    if (r === 'cancel') { toast('已取消分享'); return 'cancel'; }
+    if (r) return r;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        toast('当前环境不支持保存文件，已复制内容，请粘贴到备忘录或文件 App 保存');
+        return 'clipboard';
+      }
+    } catch (e) { }
+    throw new Error('导出失败：当前环境不支持保存文件，请用 Safari 打开本页后重试');
   }
 
   /* ---------------- 存储（NS 与主应用 fw. 隔离） ---------------- */
   const NS = 'fin.';
+  let DATA_ALERT = '';      // 数据层异常说明（设置页 / 总览提示条展示）
+  let DATA_LOCK = false;    // 数据异常时禁止写入，保护仅存的原始副本
   const Store = {
     get(k, def) { try { const v = localStorage.getItem(NS + k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } },
-    set(k, v) { try { localStorage.setItem(NS + k, JSON.stringify(v)); } catch (e) { toast('本地存储空间不足'); } },
-    del(k) { localStorage.removeItem(NS + k); },
-    keys() { return Object.keys(localStorage).filter((k) => k.startsWith(NS)).map((k) => k.slice(NS.length)); }
+    raw(k, s) { try { localStorage.setItem(NS + k, s); return true; } catch (e) { return false; } },
+    set(k, v) { return this.raw(k, JSON.stringify(v)); },
+    getRaw(k) { try { return localStorage.getItem(NS + k); } catch (e) { return null; } },
+    del(k) { try { localStorage.removeItem(NS + k); } catch (e) { } },
+    keys() { try { return Object.keys(localStorage).filter((k) => k.startsWith(NS)).map((k) => k.slice(NS.length)); } catch (e) { return []; } },
+    usage() { try { let n = 0; for (const k in localStorage) if (k.indexOf(NS) === 0) n += (k.length + String(localStorage[k]).length) * 2; return n; } catch (e) { return 0; } }
   };
   const Secure = (function () {
     const K = NS + 'secret';
     async function key() {
       if (!window.crypto || !crypto.subtle) return null;
-      let raw = localStorage.getItem(K);
-      if (!raw) { const a = new Uint8Array(32); crypto.getRandomValues(a); raw = Array.from(a).map((b) => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem(K, raw); }
-      return crypto.subtle.importKey('raw', new Uint8Array(raw.match(/.{2}/g).map((h) => parseInt(h, 16))), { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+      try {
+        let raw = localStorage.getItem(K);
+        if (!raw) { const a = new Uint8Array(32); crypto.getRandomValues(a); raw = Array.from(a).map((b) => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem(K, raw); }
+        return crypto.subtle.importKey('raw', new Uint8Array(raw.match(/.{2}/g).map((h) => parseInt(h, 16))), { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+      } catch (e) { return null; }
     }
     return {
       available() { return !!(window.crypto && crypto.subtle && location.protocol !== 'file:'); },
@@ -122,18 +158,48 @@
 
   let RECS = [];
   let ENC = false;
+  let LAST_SAVED = [];  // 上一次成功落盘的快照：写入失败时把内存恢复到与磁盘一致
   async function loadRecs() {
+    RECS = []; ENC = false; DATA_ALERT = ''; DATA_LOCK = false; LAST_SAVED = [];
     const raw = Store.get('rec', null);
-    if (raw == null) { RECS = []; return; }
-    if (raw.plain != null) { try { RECS = JSON.parse(raw.plain) || []; } catch (e) { RECS = []; } return; }
-    const s = await Secure.decrypt(raw);
-    try { RECS = s ? (JSON.parse(s) || []) : []; } catch (e) { RECS = []; }
-    ENC = true;
+    if (raw == null) return;
+    let s = null;
+    if (raw && raw.plain != null) s = raw.plain;
+    else s = await Secure.decrypt(raw);
+    if (s == null) {
+      // 解密/读取失败：保留原始副本并锁定写入，避免下次记账把可恢复数据彻底覆盖
+      try { if (Store.getRaw('rec.corrupt') == null) Store.raw('rec.corrupt', Store.getRaw('rec') || ''); } catch (e) { }
+      DATA_LOCK = true;
+      DATA_ALERT = '本地数据读取异常（常见于清理过浏览器数据或密钥丢失）。原始数据已另存保护，暂不写入新记录；请到「设置 → 备份与迁移」导入 JSON 备份恢复，或明确选择重建。';
+      return;
+    }
+    try { RECS = JSON.parse(s) || []; if (!Array.isArray(RECS)) RECS = []; } catch (e) { RECS = []; }
+    ENC = !(raw && raw.plain != null);
+    LAST_SAVED = RECS.slice();
   }
   async function saveRecs() {
+    if (DATA_LOCK) { RECS = LAST_SAVED.slice(); throw new Error('数据处于保护状态，请先在「设置 → 备份与迁移」恢复或重建，再继续记账。'); }
     RECS.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : (b.ts || 0) - (a.ts || 0));
-    if (Secure.available()) { Store.set('rec', await Secure.encrypt(JSON.stringify(RECS))); ENC = true; }
-    else { Store.set('rec', { plain: JSON.stringify(RECS) }); ENC = false; }
+    const prev = Store.getRaw('rec');
+    let payload;
+    try { payload = Secure.available() ? await Secure.encrypt(JSON.stringify(RECS)) : { plain: JSON.stringify(RECS) }; }
+    catch (e) { payload = { plain: JSON.stringify(RECS) }; }
+    ENC = !(payload.plain != null);
+    const fail = (msg) => {
+      RECS = LAST_SAVED.slice();
+      if (prev != null) Store.raw('rec', prev);
+      try { render(S.tab); } catch (e) { }
+      throw new Error(msg);
+    };
+    if (!Store.raw('rec', JSON.stringify(payload))) return fail('本机存储空间已满，本次未保存。请先到「设置」导出 JSON 备份，再清理旧记录后重试。');
+    // 写后回读校验：确保加密数据可解密且条数一致，否则回滚到上一次的正确值
+    const back = Store.get('rec', null);
+    const chk = back && (back.plain != null ? back.plain : await Secure.decrypt(back));
+    if (chk == null) return fail('写入校验未通过，已回滚到上一次的正确数据。请导出备份后重试。');
+    try { const arr = JSON.parse(chk); if (!Array.isArray(arr) || arr.length !== RECS.length) throw new Error('count'); }
+    catch (e) { return fail('写入校验未通过，已回滚到上一次的正确数据。请导出备份后重试。'); }
+    LAST_SAVED = RECS.slice();
+    return true;
   }
 
   /* ---------------- 配置 ---------------- */
@@ -362,7 +428,7 @@
     const days = Math.max(1, D.diffDays(rg.start, rg.end) + 1);
     const rate = a.income > 0 ? (a.bal / a.income * 100) : 0;
 
-    let html = `<div class="card">
+    let html = statusBanner() + `<div class="card">
       <div class="row" style="margin-bottom:10px"><b style="font-size:15px">收支总览</b><span class="spacer"></span>
         <span class="badge ${ENC ? 'ok' : ''}">${ENC ? 'AES-GCM 加密' : '本机存储'}</span></div>
       <div class="seg" id="granSeg">${Object.keys(GRANS).map((g) => `<button class="${S.gran === g && S.quick === 'custom' ? 'on' : ''}" data-g="${g}">${GRANS[g]}</button>`).join('')}</div>
@@ -470,6 +536,8 @@
       S.filter.sub = k.indexOf(':') >= 0 ? k.split(':')[1] || '' : '';
       S.filter.quick = 'all'; setTab('query'); toast('已定位到「' + catName(type, S.filter.cat) + '」');
     });
+    if ($('#goBackup')) $('#goBackup').onclick = exportJson;
+    if ($('#goRecover')) $('#goRecover').onclick = () => { setTab('set'); setTimeout(() => { const n = $('#sImpJson'); if (n && n.scrollIntoView) n.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 120); };
     bindPicks($('#hRank')); if ($('#hInRank')) bindPicks($('#hInRank'));
     $$('.item[data-id]', box).forEach((n) => n.onclick = (e) => { if (e.target.classList.contains('it-x')) return; openEdit(n.dataset.id); });
     $$('.it-x', box).forEach((n) => n.onclick = async (e) => { e.stopPropagation(); const it = n.closest('.item'); if (await Modal.confirm('删除这笔记录？', '删除')) { RECS = RECS.filter((x) => x.id !== it.dataset.id); await saveRecs(); toast('已删除'); renderHome(); } });
@@ -916,8 +984,15 @@
     const box = $('#page-set');
     const catCount = { out: catsOf('out').length, in: catsOf('in').length };
     const subCount = { out: catsOf('out').reduce((s, c) => s + c.subs.length, 0), in: catsOf('in').reduce((s, c) => s + c.subs.length, 0) };
+    const usage = Store.usage();
+    const st = backupState();
     let html = `<div class="card"><div class="row"><b style="font-size:15px">数据与隐私</b><span class="spacer"></span><span class="badge ${ENC ? 'ok' : ''}">${ENC ? 'AES-GCM 加密' : '本机明文'}</span></div>
-      <div class="tiny muted" style="line-height:1.8;margin-top:8px">当前共 <b>${RECS.length}</b> 笔记录，全部保存在本机浏览器（localStorage），不经过任何服务器。清除浏览器数据或卸载 PWA 会一并删除，请定期导出备份。</div></div>`;
+      <div class="kv" style="margin-top:8px"><span>记录数</span><b>${RECS.length} 笔</b></div>
+      <div class="kv"><span>本机占用</span><b>${(usage / 1024 / 1024).toFixed(2)} MB <span class="tiny muted">/ 约 5 MB 上限</span></b></div>
+      <div class="kv"><span>上次备份</span><b>${st.b ? esc(st.b.date) + '（' + (st.b.count || 0) + ' 笔）' : '从未备份'}</b></div>
+      <div class="tiny muted" style="line-height:1.8;margin-top:8px">全部数据保存在本机浏览器，不经过任何服务器。清除浏览器数据、卸载 PWA 或长期未打开可能导致数据被系统清理，请定期导出 JSON 备份并存到「文件」App / iCloud（iOS 主屏应用的数据容器与 Safari 相互独立(https://developer.mozilla.org/zh-CN/docs/Web/API/Storage_API)）。</div></div>`;
+    if (DATA_ALERT) html += `<div class="alert danger"><b>⚠ 数据保护中</b><p>${esc(DATA_ALERT)}</p>
+      <div class="field-2"><button class="btn ghost" id="sRecover">导入备份恢复</button><button class="btn ghost" id="sRebuild">放弃异常数据并重建</button></div></div>`;
 
     html += `<div class="sec"><h3>分类体系</h3><span class="sub">${catCount.out + catCount.in} 大类 / ${subCount.out + subCount.in} 子类</span></div>
       <div class="card">
@@ -939,15 +1014,17 @@
     html += `<div class="sec"><h3>备份与迁移</h3><span class="sub">CSV / JSON</span></div>
       <div class="card">
         <div class="field-2"><button class="btn ghost" id="sCsv">导出 CSV</button><button class="btn ghost" id="sJson">导出 JSON 备份</button></div>
+        <button class="btn ghost block" id="sCopyBak" style="margin-top:10px">复制备份内容（保存到备忘录 / 文件）</button>
         <div class="field-2" style="margin-top:10px"><button class="btn ghost" id="sImpJson">导入 JSON</button><button class="btn ghost" id="sImpCsv">导入 CSV</button></div>
         <button class="btn danger block" id="sClear" style="margin-top:10px">清空全部记录</button>
-        <div class="tiny muted" style="margin-top:10px;line-height:1.7">CSV 可直接用 Excel / Numbers 打开做二次分析；JSON 备份包含记录与全部配置，可用于换机迁移。</div>
+        <div class="tiny muted" style="margin-top:10px;line-height:1.7">导出会优先调用系统分享（可「存储到文件」），若环境不支持则下载，再不行可复制内容粘贴保存。CSV 可用 Excel / Numbers 做二次分析；JSON 备份为明文、含记录与全部配置，换机也能恢复，不依赖本机密钥。</div>
       </div>`;
 
     html += `<div class="sec"><h3>关于</h3></div><div class="card">
       <div class="kv"><span>应用</span><b>家庭财务管家 · 独立 PWA</b></div>
       <div class="kv"><span>安装</span><b>iPhone Safari → 分享 → 添加到主屏幕</b></div>
       <div class="kv"><span>数据来源</span><b>纯本机录入</b></div>
+      <button class="btn ghost block" id="sUpdate" style="margin-top:12px">检查更新（离线版本）</button>
       <div class="foot-ref" style="margin-top:10px">分类与统计口径参考主流记账/预算工具及公开理财框架；预算 50/30/20 与恩格尔系数仅作经验参考，不构成投资建议（<a href="https://www.investopedia.com/terms/5/50-30-20-rule.asp">Investopedia</a>；<a href="https://web.dev/articles/install-criteria">web.dev · PWA 安装标准</a>）。</div>
     </div>`;
     box.innerHTML = html;
@@ -959,8 +1036,25 @@
     $('#sBudget').onclick = budgetManager;
     $('#sCsv').onclick = exportCsv;
     $('#sJson').onclick = exportJson;
+    $('#sCopyBak').onclick = copyBackup;
     $('#sImpJson').onclick = () => importFile('json');
     $('#sImpCsv').onclick = () => importFile('csv');
+    if ($('#sRecover')) $('#sRecover').onclick = () => importFile('json');
+    if ($('#sRebuild')) $('#sRebuild').onclick = async () => {
+      if (await Modal.confirm('将放弃无法读取的异常数据（原始副本仍保留在本机），从空记录重新开始。仅在确认没有备份或不需要恢复时操作。', '确认重建')) {
+        DATA_LOCK = false; DATA_ALERT = ''; RECS = [];
+        Store.del('rec'); await saveRecs(); toast('已重建，可继续记账'); renderSet();
+      }
+    };
+    $('#sUpdate').onclick = async () => {
+      try {
+        if (!navigator.serviceWorker || !navigator.serviceWorker.getRegistration) { toast('当前环境不支持离线更新'); return; }
+        const reg = await navigator.serviceWorker.getRegistration('./');
+        if (!reg) { toast('离线服务尚未就绪，请联网重开一次'); return; }
+        await reg.update();
+        toast('已检查更新；如有新版本，会在下次打开时自动生效');
+      } catch (e) { toast('检查失败：' + (e && e.message ? e.message : e)); }
+    };
     $('#sClear').onclick = async () => {
       if (await Modal.confirm('将删除全部 ' + RECS.length + ' 笔记录，且无法恢复。建议先导出备份。', '确认清空')) {
         RECS = []; await saveRecs(); toast('已清空'); renderSet();
@@ -1105,16 +1199,50 @@
      ============================================================ */
   const CSV_HEAD = ['日期', '类型', '大类', '子类', '金额', '账户', '成员', '标签', '备注'];
   function csvCell(v) { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
-  function exportCsv() {
+  function backupState() {
+    const b = Store.get('lastBackup', null);
+    const days = b && b.date ? Math.max(0, D.diffDays(b.date, D.today())) : null;
+    const need = !b || days >= 30 || (RECS.length - (b.count || 0)) >= 50;
+    return { b, days, need };
+  }
+  function statusBanner() {
+    let h = '';
+    if (DATA_ALERT) h += `<div class="alert danger" id="dataAlert"><b>⚠ 数据保护中</b><p>${esc(DATA_ALERT)}</p><button class="btn sm ghost" id="goRecover">去设置恢复</button></div>`;
+    const st = backupState();
+    if (st.need && RECS.length) {
+      const why = !st.b ? '还没有导出过备份' : (st.days >= 30 ? '距上次备份已 ' + st.days + ' 天' : '自上次备份新增了 ' + (RECS.length - (st.b.count || 0)) + ' 笔记录');
+      h += `<div class="alert" id="backupAlert"><b>✦ 建议备份</b><p>${esc(why)}。数据只存在这台手机上，导出一份 JSON 存到「文件」App 或 iCloud，换机、清缓存都不怕。</p><button class="btn sm ghost" id="goBackup">立即导出备份</button></div>`;
+    }
+    return h;
+  }
+  const markBackup = () => { Store.set('lastBackup', { date: D.today(), count: RECS.length }); };
+  async function exportCsv() {
     if (!RECS.length) { toast('暂无记录'); return; }
     const rows = [CSV_HEAD.join(',')].concat(RECS.slice().sort((a, b) => a.date < b.date ? 1 : -1).map((r) => [r.date, r.type === 'in' ? '收入' : '支出', catName(r.type, r.cat), r.sub || '', r.amount, r.account || '', r.member || '', (r.tags || []).join('|'), r.note || ''].map(csvCell).join(',')));
-    download('\ufeff' + rows.join('\r\n'), '家庭财务管家-流水-' + D.today() + '.csv', 'text/csv;charset=utf-8');
-    toast('已导出 ' + RECS.length + ' 笔');
+    try {
+      const r = await deliver('\ufeff' + rows.join('\r\n'), '家庭财务管家-流水-' + D.today() + '.csv', 'text/csv;charset=utf-8');
+      if (r === 'cancel') return;
+      markBackup(); toast('已导出 ' + RECS.length + ' 笔' + (r === 'share' ? '（请在「存储到文件」中选择位置）' : ''));
+      if (S.tab === 'home') renderHome();
+    } catch (e) { toast(e.message); }
   }
-  function exportJson() {
-    download(JSON.stringify({ app: 'hannah-family-finance', v: 1, exported: new Date().toISOString(), records: RECS, cfg: { custom: CFG.custom, accounts: CFG.accounts, members: CFG.members, tags: CFG.tags, budget: CFG.budget, templates: CFG.templates, subcfg: Store.get('subcfg', {}) } }, null, 2),
-      '家庭财务管家-备份-' + D.today() + '.json', 'application/json;charset=utf-8');
-    toast('已导出备份');
+  async function exportJson() {
+    const text = JSON.stringify({ app: 'hannah-family-finance', v: 1, exported: new Date().toISOString(), records: RECS, cfg: { custom: CFG.custom, accounts: CFG.accounts, members: CFG.members, tags: CFG.tags, budget: CFG.budget, templates: CFG.templates, subcfg: Store.get('subcfg', {}) } }, null, 2);
+    try {
+      const r = await deliver(text, '家庭财务管家-备份-' + D.today() + '.json', 'application/json;charset=utf-8');
+      if (r === 'cancel') return;
+      markBackup(); toast('已导出备份' + (r === 'share' ? '（请在「存储到文件」中选择位置）' : ''));
+      if (S.tab === 'home') renderHome(); if (S.tab === 'set') renderSet();
+    } catch (e) { toast(e.message); }
+  }
+  async function copyBackup() {
+    const text = JSON.stringify({ app: 'hannah-family-finance', v: 1, exported: new Date().toISOString(), records: RECS, cfg: { custom: CFG.custom, accounts: CFG.accounts, members: CFG.members, tags: CFG.tags, budget: CFG.budget, templates: CFG.templates, subcfg: Store.get('subcfg', {}) } }, null, 2);
+    try {
+      if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error('不支持剪贴板');
+      await navigator.clipboard.writeText(text); markBackup();
+      toast('备份内容已复制，请粘贴到备忘录或文件 App 保存');
+      if (S.tab === 'set') renderSet();
+    } catch (e) { toast('复制失败：' + e.message); }
   }
   function importFile(kind) {
     const inp = $('#filePicker'); inp.value = '';
@@ -1130,6 +1258,7 @@
             if (!recs) throw new Error('不是有效的备份文件');
             const merge = await Modal.confirm('导入 ' + recs.length + ' 笔记录。选择「确定」= 与现有数据合并（按 ID 去重）；选择「取消」可放弃。', '合并导入');
             if (!merge) return;
+            if (DATA_LOCK) { DATA_LOCK = false; DATA_ALERT = ''; RECS = []; }
             const ids = new Set(RECS.map((x) => x.id));
             let n = 0;
             recs.forEach((r) => { if (r && r.date && r.amount != null && !ids.has(r.id)) { RECS.push({ id: r.id || uid(), type: r.type === 'in' ? 'in' : 'out', cat: r.cat || 'other', sub: r.sub || '', amount: Number(r.amount) || 0, date: r.date, account: r.account || '', member: r.member || '', tags: Array.isArray(r.tags) ? r.tags : [], note: r.note || '', ts: r.ts || Date.now() }); ids.add(r.id); n++; } });
@@ -1166,13 +1295,43 @@
   /* ============================================================
      初始化
      ============================================================ */
+  /* 全局兜底：任何未捕获异常都给出可操作界面，而不是白屏或静默失败 */
+  function fatal(title, detail) {
+    try {
+      let n = $('#fatalBar');
+      if (!n) { n = el('div', { class: 'fatal', id: 'fatalBar' }); document.body.appendChild(n); }
+      n.innerHTML = `<b>${esc(title)}</b><p>${esc(detail || '')}</p>
+        <div class="field-2"><button class="btn ghost" data-a="reload">重新加载</button><button class="btn ghost" data-a="export">先导出数据</button></div>`;
+      n.querySelector('[data-a=reload]').onclick = () => location.reload();
+      n.querySelector('[data-a=export]').onclick = () => { try { exportJson(); } catch (e) { toast('导出失败'); } };
+    } catch (e) { }
+  }
+  window.addEventListener('error', (e) => { if (e && e.message) fatal('出了点小问题，数据未受影响', e.message); });
+  window.addEventListener('unhandledrejection', (e) => {
+    const m = String((e && e.reason && e.reason.message) || (e && e.reason) || '');
+    if (/存储空间已满|写入校验|保护状态|导出失败/.test(m)) fatal('本次未保存，数据已自动回滚', m + ' 建议先导出备份。');
+    else fatal('操作未能完成，数据未受影响', m);
+  });
+
   async function boot() {
-    applySubcfg();
-    await loadRecs();
-    $$('#tabbar .tab').forEach((b) => b.onclick = () => setTab(b.dataset.p));
-    $('#abAction').onclick = () => { setTab('set'); setTimeout(() => { const n = $('#sCsv'); if (n) n.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 120); };
-    window.addEventListener('scroll', () => { $('#appbar').classList.toggle('stuck', window.scrollY > 6); }, { passive: true });
-    setTab('home');
+    try {
+      applySubcfg();
+      await loadRecs();
+      $$('#tabbar .tab').forEach((b) => b.onclick = () => setTab(b.dataset.p));
+      $('#abAction').onclick = () => { setTab('set'); setTimeout(() => { const n = $('#sCsv'); if (n && n.scrollIntoView) n.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 120); };
+      window.addEventListener('scroll', () => { const n = $('#appbar'); if (n && n.classList) n.classList.toggle('stuck', window.scrollY > 6); }, { passive: true });
+      setTab('home');
+      // 每次打开检查一次离线版本更新；新版本在下次打开时生效，不强制刷新当前页面
+      try {
+        if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+          const reg = await navigator.serviceWorker.getRegistration('./');
+          if (reg && reg.update) reg.update().catch(() => { });
+          navigator.serviceWorker.addEventListener('controllerchange', () => { toast('已更新到新版本，下次打开即生效'); });
+        }
+      } catch (e) { }
+    } catch (e) {
+      fatal('启动未完成，可重新加载或先导出数据', (e && e.message) ? e.message : String(e));
+    }
   }
   boot();
 })();
