@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>家庭财务管家</title>
+<meta name="description" content="家庭收支记账 · 多级分类 · 多维统计 · 组合查账 · 预算与备份，数据全部留在本机">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#F7F5F1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="家庭财务管家">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div id="app">
+  <header id="appbar">
+    <div class="ab-bg"></div>
+    <h1 id="abTitle">家庭财务管家</h1>
+    <p id="abSub">数据仅存本机 · 不上传云端</p>
+    <button class="ab-action" id="abAction" title="备份与导出">↥</button>
+  </header>
+
+  <main id="pages">
+    <section class="page is-active" id="page-home"></section>
+    <section class="page" id="page-query"></section>
+    <section class="page" id="page-stats"></section>
+    <section class="page" id="page-add"></section>
+    <section class="page" id="page-set"></section>
+  </main>
+
+  <nav id="tabbar">
+    <button class="tab is-active" data-p="home"><span class="tab-ico">◉</span><span class="tab-txt">总览</span></button>
+    <button class="tab" data-p="query"><span class="tab-ico">⌕</span><span class="tab-txt">查账</span></button>
+    <button class="tab main" data-p="add"><span class="tab-ico">＋</span><span class="tab-txt">记一笔</span></button>
+    <button class="tab" data-p="stats"><span class="tab-ico">▥</span><span class="tab-txt">统计</span></button>
+    <button class="tab" data-p="set"><span class="tab-ico">⚙</span><span class="tab-txt">设置</span></button>
+  </nav>
+</div>
+
+<div id="sheetLayer"></div>
+<div id="modalLayer"></div>
+<div id="toastLayer"></div>
+<input type="file" id="filePicker" class="hidden" accept=".json,.csv,application/json,text/csv">
+
+<script src="./cats.js"></script>
+<script src="./charts.js"></script>
+<script src="./app.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+  });
+}
+</script>
+</body>
+</html>

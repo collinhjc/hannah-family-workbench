@@ -1,6 +1,6 @@
 /* 家庭工作台 · Service Worker
    离线可用：预缓存应用外壳，数据本身存于 LocalStorage / IndexedDB */
-const V = 'fw-v4';
+const V = 'fw-v5';
 const SHELL = [
   './',
   './index.html',
@@ -50,6 +50,8 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
+  // 独立财务管家 PWA 有自己的 Service Worker，主应用不接管其子路径
+  if (url.pathname.indexOf('/finance/') >= 0) return;
   e.respondWith(
     caches.match(req).then((hit) => {
       if (hit) {

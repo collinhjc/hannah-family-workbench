@@ -6,7 +6,8 @@ const BASE = 'D:/workbuddy/Hannah app';
 const dirs = [
   'assets/js',
   'assets/js/data',
-  'assets/js/modules'
+  'assets/js/modules',
+  'finance'
 ];
 let bad = 0;
 const files = [];
